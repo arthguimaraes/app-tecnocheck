@@ -1,0 +1,14 @@
+# dados de clientes e logs
+Historico/
+**/Historico/
+TecnoCheck-erro.txt
+**/TecnoCheck-erro.txt
+# pacote de drivers (1,9 GB) e arquivos antigos
+Drivers/
+random/
+# compilados do motor
+**/bin/
+**/obj/
+DefenderCheck/dist/
+.claude/
+**/.claude/

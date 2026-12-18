@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>DefenderCheck.Scanning</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\DefenderCheck.Core\DefenderCheck.Core.csproj" />
+    <ProjectReference Include="..\DefenderCheck.Analysis\DefenderCheck.Analysis.csproj" />
+    <ProjectReference Include="..\DefenderCheck.SystemInspection\DefenderCheck.SystemInspection.csproj" />
+  </ItemGroup>
+</Project>

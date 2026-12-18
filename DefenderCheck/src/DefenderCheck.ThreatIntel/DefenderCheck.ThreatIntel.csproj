@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>DefenderCheck.ThreatIntel</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\DefenderCheck.Core\DefenderCheck.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Base inicial distribuída com o programa (regras, famílias, hashes de teste). -->
+    <None Include="..\..\data\seed\**\*" LinkBase="seed" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

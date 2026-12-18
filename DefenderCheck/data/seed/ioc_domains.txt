@@ -1,0 +1,2 @@
+# domínio	fonte	ameaça
+# Preenchido por "dcheck db import-feeds" (URLhaus, ThreatFox) ou por pacotes assinados.

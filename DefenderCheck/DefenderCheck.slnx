@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/DefenderCheck.Analysis/DefenderCheck.Analysis.csproj" />
+    <Project Path="src/DefenderCheck.Cli/DefenderCheck.Cli.csproj" />
+    <Project Path="src/DefenderCheck.Core/DefenderCheck.Core.csproj" />
+    <Project Path="src/DefenderCheck.Quarantine/DefenderCheck.Quarantine.csproj" />
+    <Project Path="src/DefenderCheck.Reporting/DefenderCheck.Reporting.csproj" />
+    <Project Path="src/DefenderCheck.Scanning/DefenderCheck.Scanning.csproj" />
+    <Project Path="src/DefenderCheck.SystemInspection/DefenderCheck.SystemInspection.csproj" />
+    <Project Path="src/DefenderCheck.ThreatIntel/DefenderCheck.ThreatIntel.csproj" />
+  </Folder>
+</Solution>

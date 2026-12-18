@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>DefenderCheck.Cli</RootNamespace>
+    <AssemblyName>dcheck</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <ConcurrentGarbageCollection>true</ConcurrentGarbageCollection>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Compacta o Large Object Heap quando fragmentado (buffers de conteúdo dos arquivos). -->
+    <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="7" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\DefenderCheck.Core\DefenderCheck.Core.csproj" />
+    <ProjectReference Include="..\DefenderCheck.ThreatIntel\DefenderCheck.ThreatIntel.csproj" />
+    <ProjectReference Include="..\DefenderCheck.Analysis\DefenderCheck.Analysis.csproj" />
+    <ProjectReference Include="..\DefenderCheck.SystemInspection\DefenderCheck.SystemInspection.csproj" />
+    <ProjectReference Include="..\DefenderCheck.Scanning\DefenderCheck.Scanning.csproj" />
+    <ProjectReference Include="..\DefenderCheck.Quarantine\DefenderCheck.Quarantine.csproj" />
+    <ProjectReference Include="..\DefenderCheck.Reporting\DefenderCheck.Reporting.csproj" />
+  </ItemGroup>
+  <!-- libyara.NET e misto (C++/CLI): nao carrega de dentro do executavel unico; fica ao lado do dcheck.exe -->
+  <Target Name="YaraForaDoPacote" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <ResolvedFileToPublish Update="@(ResolvedFileToPublish)" Condition="'%(Filename)' == 'libyara.NET' or '%(Filename)' == 'Ijwhost'" ExcludeFromSingleFile="true" />
+    </ItemGroup>
+  </Target>
+</Project>

@@ -1,0 +1,4 @@
+# sha256	família	categoria	fonte
+# Base mínima distribuída com o programa. Hashes reais de ameaças são obtidos por
+# "dcheck db import-feeds" (abuse.ch) ou por pacotes de atualização assinados.
+275a021bbfb6489e54d471899f7db9d1663fc695ec2fe2a2c4538aabf651fd0f	EICAR	TestFile	eicar.org

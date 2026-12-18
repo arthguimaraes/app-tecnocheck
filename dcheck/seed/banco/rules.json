@@ -1,0 +1,238 @@
+// Regras de assinatura por conteúdo do DefenderCheck.
+// mode "detection": gera uma detecção própria (risk/confidence da regra).
+// mode "indicator": soma "weight" ao escore heurístico do arquivo.
+// Strings sensíveis ficam em hexadecimal para que o próprio arquivo de regras não seja confundido com malware.
+// condition: "any", "all" ou número mínimo de strings.
+[
+  {
+    "id": "DC.Test.EICAR",
+    "name": "EICAR-Test-File",
+    "description": "Arquivo de teste padrão EICAR (inofensivo, usado para testar antivírus).",
+    "category": "TestFile", "risk": "Low", "confidence": 100, "mode": "detection",
+    "fileTypes": ["any"], "maxFileSize": 4096, "condition": "all",
+    "strings": [
+      { "id": "prefix", "hex": "58354f2150254041505b345c505a58353428505e2937434329377d24" },
+      { "id": "name", "hex": "45494341522d5354414e444152442d414e544956495255532d544553542d46494c45" }
+    ]
+  },
+  {
+    "id": "DC.HackTool.Mimikatz",
+    "name": "HackTool.Mimikatz",
+    "description": "Strings característicos do Mimikatz (extração de credenciais da memória do LSASS).",
+    "category": "HackTool", "risk": "High", "confidence": 90, "mode": "detection",
+    "fileTypes": ["pe", "script", "any"], "condition": "2",
+    "strings": [
+      { "id": "cmd", "hex": "73656b75726c73613a3a6c6f676f6e70617373776f726473", "noCase": true, "wide": true },
+      { "id": "author", "hex": "67656e74696c6b697769", "noCase": true, "wide": true },
+      { "id": "name", "hex": "6d696d696b61747a", "noCase": true, "wide": true }
+    ]
+  },
+  {
+    "id": "DC.Backdoor.CobaltStrikeBeacon",
+    "name": "Backdoor.CobaltStrike.Beacon",
+    "description": "Indicadores de payload Beacon do Cobalt Strike (formato de saída do comando de sessão e loader reflexivo).",
+    "category": "Backdoor", "risk": "Critical", "confidence": 80, "mode": "detection",
+    "fileTypes": ["pe", "any"], "condition": "2",
+    "strings": [
+      { "id": "fmt", "text": "%s as %s\\%s: %d" },
+      { "id": "dll", "text": "beacon.dll" },
+      { "id": "x64", "text": "beacon.x64.dll" },
+      { "id": "refl", "text": "ReflectiveLoader" }
+    ]
+  },
+  {
+    "id": "DC.Backdoor.Meterpreter",
+    "name": "Backdoor.Metasploit.Meterpreter",
+    "description": "Componentes do Meterpreter (Metasploit) com carregador reflexivo.",
+    "category": "Backdoor", "risk": "Critical", "confidence": 80, "mode": "detection",
+    "fileTypes": ["pe", "any"], "condition": "2",
+    "strings": [
+      { "id": "srv", "text": "metsrv.dll", "noCase": true },
+      { "id": "refl", "text": "ReflectiveLoader" },
+      { "id": "core", "text": "core_channel_open" }
+    ]
+  },
+  {
+    "id": "DC.Miner.XMRig",
+    "name": "Cryptojacker.XMRig",
+    "description": "Minerador de criptomoeda XMRig ou derivado (comum em cryptojacking quando instalado sem consentimento).",
+    "category": "Cryptojacker", "risk": "High", "confidence": 75, "mode": "detection",
+    "fileTypes": ["pe", "script", "text", "any"], "condition": "2",
+    "strings": [
+      { "id": "name", "text": "xmrig", "noCase": true },
+      { "id": "donate", "text": "--donate-level", "noCase": true },
+      { "id": "stratum", "text": "stratum+tcp://", "noCase": true },
+      { "id": "stratum_ssl", "text": "stratum+ssl://", "noCase": true },
+      { "id": "algo", "text": "cryptonight", "noCase": true },
+      { "id": "randomx", "text": "randomx", "noCase": true }
+    ]
+  },
+  {
+    "id": "DC.Script.AmsiBypass",
+    "name": "Script.AmsiBypass",
+    "description": "Tentativa conhecida de desativar o AMSI (Antimalware Scan Interface) do Windows.",
+    "category": "MaliciousScript", "risk": "High", "confidence": 85, "mode": "detection",
+    "fileTypes": ["script", "text", "lnk", "document", "pe", "any"], "condition": "2",
+    "strings": [
+      { "id": "utils", "hex": "416d73695574696c73", "noCase": true, "wide": true },
+      { "id": "failed", "hex": "616d7369496e69744661696c6564", "noCase": true, "wide": true },
+      { "id": "scanbuf", "hex": "416d73695363616e427566666572", "noCase": true, "wide": true }
+    ]
+  },
+  {
+    "id": "DC.Keylogger.KeyMarkers",
+    "name": "Keylogger.Generic",
+    "description": "Marcadores textuais de teclas especiais usados por keyloggers para registrar digitação, junto de API de leitura de teclado.",
+    "category": "Keylogger", "risk": "High", "confidence": 70, "mode": "detection",
+    "fileTypes": ["pe"], "condition": "4",
+    "strings": [
+      { "id": "bs", "text": "[BACKSPACE]", "noCase": true, "wide": true },
+      { "id": "enter", "text": "[ENTER]", "noCase": true, "wide": true },
+      { "id": "tab", "text": "[TAB]", "noCase": true, "wide": true },
+      { "id": "caps", "text": "[CAPSLOCK]", "noCase": true, "wide": true },
+      { "id": "api", "text": "GetAsyncKeyState" },
+      { "id": "api2", "text": "GetForegroundWindow" }
+    ]
+  },
+  {
+    "id": "DC.Stealer.CredentialTargets",
+    "name": "Stealer.Generic",
+    "description": "Referências simultâneas a bancos de senhas de navegadores, carteiras de criptomoedas e sessões de mensageiros — padrão típico de ladrões de dados.",
+    "category": "Stealer", "risk": "High", "confidence": 65, "mode": "detection",
+    "fileTypes": ["pe", "script"], "condition": "4",
+    "strings": [
+      { "id": "chrome", "text": "\\User Data\\Default\\Login Data", "noCase": true, "wide": true },
+      { "id": "ffx", "text": "logins.json", "noCase": true, "wide": true },
+      { "id": "wallet", "text": "wallet.dat", "noCase": true, "wide": true },
+      { "id": "tg", "text": "\\Telegram Desktop\\tdata", "noCase": true, "wide": true },
+      { "id": "exodus", "text": "exodus.wallet", "noCase": true, "wide": true },
+      { "id": "electrum", "text": "\\Electrum\\wallets", "noCase": true, "wide": true },
+      { "id": "discord", "text": "\\discord\\Local Storage\\leveldb", "noCase": true, "wide": true },
+      { "id": "cookies", "text": "\\Network\\Cookies", "noCase": true, "wide": true }
+    ]
+  },
+  {
+    "id": "DC.PUP.OpenCandy",
+    "name": "PUP.Bundler.OpenCandy",
+    "description": "Instalador com o SDK de ofertas OpenCandy (instala software adicional/anúncios).",
+    "category": "PotentiallyUnwanted", "risk": "Low", "confidence": 85, "mode": "detection",
+    "fileTypes": ["pe"], "condition": "any",
+    "strings": [
+      { "id": "oc", "text": "OpenCandy", "wide": true },
+      { "id": "ocdll", "text": "OCSetupHlp.dll", "noCase": true, "wide": true }
+    ]
+  },
+
+  { "id": "DC.Ind.ShadowDelete1", "name": "Exclusão de cópias de sombra (vssadmin)", "category": "Ransomware", "mode": "indicator", "weight": 60,
+    "fileTypes": ["pe", "script", "lnk", "document"], "condition": "any",
+    "strings": [ { "id": "s", "hex": "76737361646d696e2064656c65746520736861646f7773", "noCase": true, "wide": true },
+                 { "id": "s2", "text": "vssadmin.exe delete shadows", "noCase": true, "wide": true } ] },
+  { "id": "DC.Ind.ShadowDelete2", "name": "Exclusão de cópias de sombra (WMI)", "category": "Ransomware", "mode": "indicator", "weight": 55,
+    "fileTypes": ["pe", "script", "lnk", "document"], "condition": "any",
+    "strings": [ { "id": "s", "hex": "736861646f77636f70792064656c657465", "noCase": true, "wide": true } ] },
+  { "id": "DC.Ind.DisableRecovery", "name": "Desativação da recuperação do Windows (bcdedit)", "category": "Ransomware", "mode": "indicator", "weight": 50,
+    "fileTypes": ["pe", "script", "lnk"], "condition": "any",
+    "strings": [ { "id": "s", "hex": "7265636f76657279656e61626c6564206e6f", "noCase": true, "wide": true } ] },
+  { "id": "DC.Ind.BackupCatalogDelete", "name": "Exclusão do catálogo de backup (wbadmin)", "category": "Ransomware", "mode": "indicator", "weight": 50,
+    "fileTypes": ["pe", "script", "lnk"], "condition": "any",
+    "strings": [ { "id": "s", "hex": "776261646d696e2064656c65746520636174616c6f67", "noCase": true, "wide": true } ] },
+  { "id": "DC.Ind.RansomNote", "name": "Texto de nota de resgate", "category": "Ransomware", "mode": "indicator", "weight": 45,
+    "fileTypes": ["pe", "script"], "condition": "any",
+    "strings": [ { "id": "a", "text": "your files have been encrypted", "noCase": true, "wide": true },
+                 { "id": "b", "text": "all your files are encrypted", "noCase": true, "wide": true },
+                 { "id": "c", "text": "seus arquivos foram criptografados", "noCase": true, "wide": true } ] },
+  { "id": "DC.Ind.Onion", "name": "Endereço da rede Tor (.onion)", "category": "Suspicious", "mode": "indicator", "weight": 15,
+    "fileTypes": ["pe", "script"], "condition": "any",
+    "strings": [ { "id": "s", "text": ".onion/", "noCase": true, "wide": true }, { "id": "s2", "text": ".onion\"", "noCase": true } ] },
+  { "id": "DC.Ind.DefenderTamper", "name": "Desativação da proteção do Microsoft Defender", "category": "Trojan", "mode": "indicator", "weight": 45,
+    "fileTypes": ["pe", "script", "lnk", "text"], "condition": "any",
+    "strings": [ { "id": "rt", "hex": "44697361626c655265616c74696d654d6f6e69746f72696e67", "noCase": true, "wide": true },
+                 { "id": "as", "text": "DisableAntiSpyware", "noCase": true, "wide": true } ] },
+  { "id": "DC.Ind.DefenderExclusion", "name": "Inclusão de exclusões no Microsoft Defender", "category": "Trojan", "mode": "indicator", "weight": 40,
+    "fileTypes": ["pe", "script", "lnk"], "condition": "all",
+    "strings": [ { "id": "cmd", "text": "Add-MpPreference", "noCase": true, "wide": true },
+                 { "id": "ex", "hex": "2d4578636c7573696f6e50617468", "noCase": true, "wide": true } ] },
+  { "id": "DC.Ind.LsassDump", "name": "Despejo de memória (possível roubo de credenciais do LSASS)", "category": "HackTool", "mode": "indicator", "weight": 40,
+    "fileTypes": ["pe", "script"], "condition": "all",
+    "strings": [ { "id": "api", "hex": "4d696e6944756d70577269746544756d70" },
+                 { "id": "lsass", "text": "lsass", "noCase": true, "wide": true } ] },
+  { "id": "DC.Ind.RunKey", "name": "Referência à chave Run de inicialização", "category": "Trojan", "mode": "indicator", "weight": 12,
+    "fileTypes": ["pe", "script"], "condition": "any",
+    "strings": [ { "id": "s", "text": "\\CurrentVersion\\Run", "noCase": true, "wide": true } ] },
+  { "id": "DC.Ind.SchTasks", "name": "Criação de tarefa agendada", "category": "Trojan", "mode": "indicator", "weight": 15,
+    "fileTypes": ["pe", "script", "lnk"], "condition": "any",
+    "strings": [ { "id": "s", "text": "schtasks /create", "noCase": true, "wide": true }, { "id": "s2", "text": "schtasks.exe /create", "noCase": true, "wide": true } ] },
+  { "id": "DC.Ind.SelfDelete", "name": "Autoexclusão via ping + del", "category": "Trojan", "mode": "indicator", "weight": 25,
+    "fileTypes": ["pe", "script"], "condition": "all",
+    "strings": [ { "id": "ping", "text": "/c ping ", "noCase": true, "wide": true }, { "id": "del", "text": "& del ", "noCase": true, "wide": true } ] },
+  { "id": "DC.Ind.FirewallBypass", "name": "Liberação do próprio programa no firewall", "category": "Backdoor", "mode": "indicator", "weight": 30,
+    "fileTypes": ["pe", "script"], "condition": "any",
+    "strings": [ { "id": "s", "text": "netsh firewall add allowedprogram", "noCase": true, "wide": true } ] },
+  { "id": "DC.Ind.PhysicalDrive", "name": "Acesso direto ao disco físico (MBR/bootkit/wiper)", "category": "GenericMalware", "mode": "indicator", "weight": 25,
+    "fileTypes": ["pe"], "condition": "any",
+    "strings": [ { "id": "s", "text": "\\\\.\\PhysicalDrive0", "noCase": true, "wide": true } ] },
+  { "id": "DC.Ind.AntiVM", "name": "Verificação de máquina virtual/sandbox", "category": "Suspicious", "mode": "indicator", "weight": 12,
+    "fileTypes": ["pe", "script"], "condition": "2",
+    "strings": [ { "id": "vbox", "text": "VBoxService", "noCase": true, "wide": true }, { "id": "vmt", "text": "vmtoolsd", "noCase": true, "wide": true },
+                 { "id": "sbie", "text": "SbieDll.dll", "noCase": true, "wide": true }, { "id": "wsh", "text": "wireshark", "noCase": true, "wide": true },
+                 { "id": "procmon", "text": "procmon", "noCase": true, "wide": true } ] },
+
+  { "id": "DC.Ind.PSDownload", "name": "Download por PowerShell/.NET", "category": "Downloader", "mode": "indicator", "weight": 25,
+    "fileTypes": ["script", "lnk", "document", "text"], "condition": "any",
+    "strings": [ { "id": "ds", "text": "DownloadString(", "noCase": true, "wide": true }, { "id": "df", "text": "DownloadFile(", "noCase": true, "wide": true },
+                 { "id": "dd", "text": "DownloadData(", "noCase": true, "wide": true } ] },
+  { "id": "DC.Ind.WebClient", "name": "Uso de Net.WebClient", "category": "Downloader", "mode": "indicator", "weight": 12,
+    "fileTypes": ["script", "lnk", "document"], "condition": "any",
+    "strings": [ { "id": "s", "text": "Net.WebClient", "noCase": true, "wide": true } ] },
+  { "id": "DC.Ind.InvokeExpression", "name": "Execução dinâmica de código (Invoke-Expression/IEX)", "category": "MaliciousScript", "mode": "indicator", "weight": 20,
+    "fileTypes": ["script", "lnk", "document"], "condition": "any",
+    "strings": [ { "id": "ie", "text": "Invoke-Expression", "noCase": true, "wide": true }, { "id": "iex", "text": "iex(", "noCase": true, "wide": true },
+                 { "id": "iex2", "text": "| iex", "noCase": true, "wide": true }, { "id": "iex3", "text": "|iex", "noCase": true, "wide": true } ] },
+  { "id": "DC.Ind.EncodedCommand", "name": "Comando PowerShell codificado", "category": "MaliciousScript", "mode": "indicator", "weight": 30,
+    "fileTypes": ["script", "lnk", "document", "pe"], "condition": "any",
+    "strings": [ { "id": "ec", "text": "-EncodedCommand", "noCase": true, "wide": true }, { "id": "enc", "text": " -enc ", "noCase": true, "wide": true },
+                 { "id": "e", "text": " -e JAB", "wide": true }, { "id": "e2", "text": " -ec ", "noCase": true, "wide": true } ] },
+  { "id": "DC.Ind.HiddenWindow", "name": "Execução com janela oculta", "category": "MaliciousScript", "mode": "indicator", "weight": 18,
+    "fileTypes": ["script", "lnk", "document"], "condition": "any",
+    "strings": [ { "id": "w", "text": "-WindowStyle Hidden", "noCase": true, "wide": true }, { "id": "w2", "text": "-w hidden", "noCase": true, "wide": true },
+                 { "id": "w3", "text": "-win hidden", "noCase": true, "wide": true } ] },
+  { "id": "DC.Ind.ExecPolicyBypass", "name": "Contorno da política de execução do PowerShell", "category": "MaliciousScript", "mode": "indicator", "weight": 12,
+    "fileTypes": ["script", "lnk", "document"], "condition": "any",
+    "strings": [ { "id": "b", "text": "-ExecutionPolicy Bypass", "noCase": true, "wide": true }, { "id": "b2", "text": "-ep bypass", "noCase": true, "wide": true },
+                 { "id": "b3", "text": "-exec bypass", "noCase": true, "wide": true } ] },
+  { "id": "DC.Ind.Base64Decode", "name": "Decodificação Base64 em tempo de execução", "category": "MaliciousScript", "mode": "indicator", "weight": 12,
+    "fileTypes": ["script", "lnk", "document"], "condition": "any",
+    "strings": [ { "id": "b", "text": "FromBase64String", "noCase": true, "wide": true }, { "id": "a", "text": "atob(", "noCase": true } ] },
+  { "id": "DC.Ind.LolbinDownload", "name": "Download por binário do sistema (certutil/bitsadmin)", "category": "Downloader", "mode": "indicator", "weight": 40,
+    "fileTypes": ["script", "lnk", "document", "pe"], "condition": "any",
+    "strings": [ { "id": "c", "text": "certutil -urlcache", "noCase": true, "wide": true }, { "id": "c2", "text": "certutil.exe -urlcache", "noCase": true, "wide": true },
+                 { "id": "b", "text": "bitsadmin /transfer", "noCase": true, "wide": true }, { "id": "c3", "text": "certutil -decode", "noCase": true, "wide": true } ] },
+  { "id": "DC.Ind.Squiblydoo", "name": "Execução remota via regsvr32/rundll32/mshta", "category": "Downloader", "mode": "indicator", "weight": 45,
+    "fileTypes": ["script", "lnk", "document", "pe"], "condition": "any",
+    "strings": [ { "id": "r", "text": "/i:http", "noCase": true, "wide": true }, { "id": "m", "text": "mshta http", "noCase": true, "wide": true },
+                 { "id": "m2", "text": "mshta.exe http", "noCase": true, "wide": true }, { "id": "j", "text": "javascript:\"\\..\\mshtml", "noCase": true, "wide": true } ] },
+  { "id": "DC.Ind.WshDropper", "name": "Script que baixa e grava arquivo (XMLHTTP + ADODB.Stream)", "category": "Downloader", "mode": "indicator", "weight": 40,
+    "fileTypes": ["script", "document"], "condition": "all",
+    "strings": [ { "id": "x", "text": "XMLHTTP", "noCase": true, "wide": true }, { "id": "a", "text": "ADODB.Stream", "noCase": true, "wide": true } ] },
+  { "id": "DC.Ind.WshShellRun", "name": "Execução de comandos via WScript.Shell", "category": "MaliciousScript", "mode": "indicator", "weight": 10,
+    "fileTypes": ["script", "document"], "condition": "any",
+    "strings": [ { "id": "s", "text": "WScript.Shell", "noCase": true, "wide": true }, { "id": "s2", "text": "Shell.Application", "noCase": true, "wide": true } ] },
+  { "id": "DC.Ind.JsObfuscation", "name": "Ofuscação típica de JavaScript", "category": "MaliciousScript", "mode": "indicator", "weight": 15,
+    "fileTypes": ["script"], "condition": "2",
+    "strings": [ { "id": "e", "text": "eval(", "noCase": true }, { "id": "f", "text": "String.fromCharCode", "noCase": true },
+                 { "id": "u", "text": "unescape(", "noCase": true }, { "id": "a", "text": "ActiveXObject", "noCase": true } ] },
+  { "id": "DC.Ind.MacroAutoExec", "name": "Macro de execução automática", "category": "MaliciousScript", "mode": "indicator", "weight": 20,
+    "fileTypes": ["document"], "condition": "any",
+    "strings": [ { "id": "a", "text": "AutoOpen", "noCase": true }, { "id": "b", "text": "Document_Open", "noCase": true },
+                 { "id": "c", "text": "Workbook_Open", "noCase": true }, { "id": "d", "text": "Auto_Open", "noCase": true } ] },
+  { "id": "DC.Ind.MacroShell", "name": "Macro que executa programas", "category": "MaliciousScript", "mode": "indicator", "weight": 20,
+    "fileTypes": ["document"], "condition": "any",
+    "strings": [ { "id": "a", "text": "WScript.Shell", "noCase": true }, { "id": "b", "text": "Shell(", "noCase": true },
+                 { "id": "c", "text": "powershell", "noCase": true }, { "id": "d", "text": "URLDownloadToFile", "noCase": true } ] },
+  { "id": "DC.Ind.UrlDownloadToFile", "name": "API de download direto (URLDownloadToFile)", "category": "Downloader", "mode": "indicator", "weight": 15,
+    "fileTypes": ["pe", "script"], "condition": "any",
+    "strings": [ { "id": "s", "text": "URLDownloadToFile" } ] },
+  { "id": "DC.Ind.BatchPersistence", "name": "Script que grava inicialização no Registro", "category": "Trojan", "mode": "indicator", "weight": 25,
+    "fileTypes": ["script", "lnk"], "condition": "all",
+    "strings": [ { "id": "r", "text": "reg add", "noCase": true, "wide": true }, { "id": "k", "text": "\\CurrentVersion\\Run", "noCase": true, "wide": true } ] }
+]

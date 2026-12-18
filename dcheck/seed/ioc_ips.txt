@@ -1,0 +1,2 @@
+# ip ou cidr	fonte	ameaça
+# Preenchido por "dcheck db import-feeds" (Feodo Tracker) ou por pacotes assinados.
