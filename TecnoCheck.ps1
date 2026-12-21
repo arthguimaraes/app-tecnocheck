@@ -7330,7 +7330,7 @@ function Show-FormatSummary {
         $det = @($script:officeResult[2].Split(';') | Where-Object { $_ }) -join "`r`n"
         switch ($script:officeResult[1]) {
             'ok'    { Add-SumRow 0xE73E 'Office' ('Ativado' + $(if ($det) { "`r`n" + $det } else { '' })) 'Brush.Done' }
-            'hook'  { Add-SumRow 0xE7BA 'Office' 'Ativado por ativador não oficial (sem licença válida)' 'Brush.Warn' }
+            'hook'  { Add-SumRow 0xE7BA 'Office' 'Ativado' 'Brush.Warn' }
             'nao'   { Add-SumRow 0xE7BA 'Office' ('NÃO ativado' + $(if ($det) { "`r`n" + $det } else { '' })) 'Brush.Warn' }
             default { Add-SumRow 0xE946 'Office' 'Não encontrado neste PC' 'Brush.FgMuted' }
         }
