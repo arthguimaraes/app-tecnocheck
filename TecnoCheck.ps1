@@ -6310,8 +6310,7 @@ foreach ($p in $prods) {
     $resumoOffice += ($p.Name + ' (' + $txt + ')')
 }
 
-$pastaLic = Join-Path $env:LOCALAPPDATA 'Microsoft\Office\Licenses'
-$nLic = @(Get-ChildItem -Path $pastaLic -Recurse -File -ErrorAction SilentlyContinue).Count
+$nLic = @(Get-ChildItem -LiteralPath "$env:SystemDrive\Users" -Directory -ErrorAction SilentlyContinue | ForEach-Object { try { Get-ChildItem -LiteralPath (Join-Path $_.FullName 'AppData\Local\Microsoft\Office\Licenses') -Recurse -File -ErrorAction Stop } catch { } }).Count
 if ($nLic -gt 0) {
     $ok = $true
     Write-Host ('OK: licença de assinatura Microsoft 365 encontrada (conta conectada no Office, {0} arquivo(s)).' -f $nLic)
@@ -6324,6 +6323,9 @@ if (-not $instalado -and $prods.Count -eq 0 -and $nLic -eq 0) {
 } elseif ($ok) {
     Write-Host '>> Resultado: o Office está ATIVADO.'
     Write-Host ('@@OFFICE|ok|' + ($resumoOffice -join ';'))
+} elseif (Test-OfficeHook) {
+    Write-Host 'AVISO: o Office abre como ATIVADO, mas por ativador não oficial (Ohook): não há licença válida da Microsoft.'
+    Write-Host ('@@OFFICE|hook|' + ($resumoOffice -join ';'))
 } else {
     Write-Host 'ALERTA: o Office NÃO está ativado. Ative com a chave ou a conta Microsoft do cliente (Word > Arquivo > Conta).'
     Write-Host ('@@OFFICE|nao|' + ($resumoOffice -join ';'))
@@ -6365,7 +6367,7 @@ try {
 $prods = @()
 try { $prods += @(Get-CimInstance -ClassName SoftwareLicensingProduct -Filter "ApplicationID='0ff1ce15-a989-479d-af46-f275c6370663' AND PartialProductKey IS NOT NULL" -ErrorAction Stop) } catch { }
 try { $prods += @(Get-CimInstance -ClassName OfficeSoftwareProtectionProduct -Filter "PartialProductKey IS NOT NULL" -ErrorAction Stop) } catch { }
-$nLic = @(Get-ChildItem -Path (Join-Path $env:LOCALAPPDATA 'Microsoft\Office\Licenses') -Recurse -File -ErrorAction SilentlyContinue).Count
+$nLic = @(Get-ChildItem -LiteralPath "$env:SystemDrive\Users" -Directory -ErrorAction SilentlyContinue | ForEach-Object { try { Get-ChildItem -LiteralPath (Join-Path $_.FullName 'AppData\Local\Microsoft\Office\Licenses') -Recurse -File -ErrorAction Stop } catch { } }).Count
 $c2r = Get-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Office\ClickToRun\Configuration' -ErrorAction SilentlyContinue
 $temOffice = ($prods.Count -gt 0) -or ($nLic -gt 0) -or ($c2r -and $c2r.ProductReleaseIds)
 if ($temOffice) {
@@ -6373,6 +6375,7 @@ if ($temOffice) {
     $resumo = @($prods | ForEach-Object { $_.Name + ' (' + $(if ([int]$_.LicenseStatus -eq 1) { 'ATIVADO' } else { 'não ativado' }) + ')' })
     if ($nLic -gt 0) { $resumo += 'Assinatura Microsoft 365 (conta conectada)' }
     if ($ok) { Write-Host 'OK: Office ATIVADO.'; Write-Host ('@@OFFICE|ok|' + ($resumo -join ';')) }
+    elseif (Test-OfficeHook) { Write-Host 'AVISO: Office ativado por ativador não oficial (Ohook), sem licença válida.'; Write-Host ('@@OFFICE|hook|' + ($resumo -join ';')) }
     else { Write-Host 'AVISO: o Office continua NÃO ativado.'; Write-Host ('@@OFFICE|nao|' + ($resumo -join ';')) }
 }
 '@
@@ -6434,6 +6437,12 @@ function Get-WinLic($l) {
     $m = @($b | Where-Object { $ed -and "$($_.Name)" -like "*, $ed edition*" })
     if ($m.Count -gt 0) { return $m[0] }
     return ($b | Sort-Object { [int]([int]$_.LicenseStatus -eq 1) } | Select-Object -First 1)
+}
+function Test-OfficeHook {
+    foreach ($pf in $env:ProgramFiles, ${env:ProgramFiles(x86)}, $env:ProgramW6432) {
+        foreach ($s in 'System', 'SystemX86') { if ($pf -and (Test-Path -LiteralPath "$pf\Microsoft Office\root\vfs\$s\sppc.dll")) { return $true } }
+    }
+    return $false
 }
 function Get-Licencas {
     if ($null -eq $script:licTodas) {
@@ -7321,6 +7330,7 @@ function Show-FormatSummary {
         $det = @($script:officeResult[2].Split(';') | Where-Object { $_ }) -join "`r`n"
         switch ($script:officeResult[1]) {
             'ok'    { Add-SumRow 0xE73E 'Office' ('Ativado' + $(if ($det) { "`r`n" + $det } else { '' })) 'Brush.Done' }
+            'hook'  { Add-SumRow 0xE7BA 'Office' 'Ativado por ativador não oficial (sem licença válida)' 'Brush.Warn' }
             'nao'   { Add-SumRow 0xE7BA 'Office' ('NÃO ativado' + $(if ($det) { "`r`n" + $det } else { '' })) 'Brush.Warn' }
             default { Add-SumRow 0xE946 'Office' 'Não encontrado neste PC' 'Brush.FgMuted' }
         }
@@ -17064,9 +17074,10 @@ function Get-WinLic($l) {
         $p = @(Get-CimInstance SoftwareLicensingProduct -Filter "ApplicationID='0ff1ce15-a989-479d-af46-f275c6370663' AND PartialProductKey IS NOT NULL" -ErrorAction SilentlyContinue)
         try { $p += @(Get-CimInstance OfficeSoftwareProtectionProduct -Filter 'PartialProductKey IS NOT NULL' -ErrorAction Stop) } catch { }
         foreach ($x in $p) { $tem = $true; if ($x.LicenseStatus -eq 1) { $ok = $true } }
-        if (@(Get-ChildItem (Join-Path $env:LOCALAPPDATA 'Microsoft\Office\Licenses') -Recurse -File -ErrorAction SilentlyContinue).Count) { $ok = $true; $tem = $true }
+        if (@(Get-ChildItem -LiteralPath "$env:SystemDrive\Users" -Directory -ErrorAction SilentlyContinue | ForEach-Object { try { Get-ChildItem -LiteralPath (Join-Path $_.FullName 'AppData\Local\Microsoft\Office\Licenses') -Recurse -File -ErrorAction Stop } catch { } }).Count) { $ok = $true; $tem = $true }
+        $hook = -not $ok -and @(Get-Item "$env:ProgramFiles\Microsoft Office\root\vfs\System*\sppc.dll", "${env:ProgramFiles(x86)}\Microsoft Office\root\vfs\System*\sppc.dll" -ErrorAction SilentlyContinue).Count
         if (-not $tem) { foreach ($k in 'HKLM:\SOFTWARE\Microsoft\Office\ClickToRun\Configuration', 'HKLM:\SOFTWARE\Microsoft\Office\16.0\Common\InstallRoot') { if (Test-Path $k) { $tem = $true } } }
-        $r.office = if ($ok) { Item 'Office' 'Ativado' 'ok' } elseif ($tem) { Item 'Office' 'Não ativado' 'err' } else { Item 'Office' 'Não instalado' 'info' }
+        $r.office = if ($hook) { Item 'Office' 'Ativador não oficial' 'warn' } elseif ($ok) { Item 'Office' 'Ativado' 'ok' } elseif ($tem) { Item 'Office' 'Não ativado' 'err' } else { Item 'Office' 'Não instalado' 'info' }
     } catch { $r.office = Item 'Office' 'Não consegui ler' 'info' }
     # Nome do PC
     $r.nome = Item 'Nome do PC' $env:COMPUTERNAME $(if ($env:COMPUTERNAME -match '^PC-\d+') { 'ok' } else { 'warn' })
