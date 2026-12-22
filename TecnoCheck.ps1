@@ -14588,6 +14588,14 @@ function Build-StressWin($tj) {
     $S.EvScroll.VerticalScrollBarVisibility = 'Auto'; $S.EvScroll.Height = 104
     $S.Ev = New-Object System.Windows.Controls.StackPanel
     $S.EvScroll.Content = $S.Ev
+    $ant = Read-StressLast
+    if ($ant) {
+        $ruim = (-not $ant.Terminou) -or $ant.Erro -or $ant.ThrN
+        $la = New-Tb2 (Format-StressLast $ant) $(if ($ruim) { 'Brush.Warn' } else { 'Brush.FgMuted' }) 11.5 $false
+        $la.TextWrapping = 'Wrap'; $la.Margin = New-Object System.Windows.Thickness(0, 0, 0, 6)
+        [System.Windows.Controls.DockPanel]::SetDock($la, 'Top')
+        [void]$evc.Dock.Children.Add($la)
+    }
     [void]$evc.Dock.Children.Add($S.EvScroll)
     [void]$topo.Children.Add($evc.Root)
     [void]$tj.Dock.Children.Add($topo)
@@ -14832,6 +14840,7 @@ function Build-StressWin($tj) {
     })
     $tj.Win.Add_Closed({
         $S = $script:stress
+        if ($S.Rodando) { Save-StressResult ((Get-Date) - $S.Inicio).TotalSeconds }   # fechado rodando: Complete-StressRun nao chega a salvar
         try { $S.Timer.Stop() } catch { }
         try { $S.Flag.Stop = $true } catch { }
         # o motor recebe "C" e para sozinho (apaga o arquivo temporario do disco); nao matar aqui
@@ -14923,6 +14932,44 @@ function Clear-StressDados {
 }
 
 
+# ---------- Ultimo teste deste PC (Historico\<serie>.estresse.json) ----------
+function Get-StressFiles { return @(Get-HistoryFiles | ForEach-Object { $_ -replace '\.txt$', '.estresse.json' }) }
+function Read-StressLast {
+    $ult = $null
+    foreach ($f in (Get-StressFiles)) {
+        try { $r = [System.IO.File]::ReadAllText($f) | ConvertFrom-Json; if ($r.Data -and (-not $ult -or "$($r.Data)" -gt "$($ult.Data)")) { $ult = $r } } catch { }
+    }
+    return $ult
+}
+function Write-StressLast($r) {
+    foreach ($f in (Get-StressFiles)) {
+        try { New-Item -ItemType Directory -Path (Split-Path $f) -Force | Out-Null; [System.IO.File]::WriteAllText($f, (ConvertTo-Json $r)) } catch { }
+    }
+}
+function Save-StressResult([double]$dur) {
+    $S = $script:stress
+    $erro = $(if ($S.Erros.Count) { $(if ($S.Motivo) { $S.Motivo } else { 'Erro de estabilidade.' }) } elseif (-not $S.Motivo) { 'O motor do teste parou sozinho.' } else { '' })
+    # clique sem querer (menos de 30 s e sem erro) nao apaga o teste de verdade anterior
+    if ($dur -lt 30 -and -not $erro -and $S.Anterior) { Write-StressLast $S.Anterior; return }
+    $r = [ordered]@{ Data = $S.Inicio.ToString('yyyy-MM-dd HH:mm'); Terminou = $true; Dur = [int]$dur; Itens = $S.Itens; Erro = $erro; ThrN = $S.ThrN; ThrTot = $S.ThrTot }
+    foreach ($k in 'Cpu', 'Gpu', 'Gpu2') {
+        $st = $S.Stat[$k]
+        if ($st -and $st.N) { $r["${k}Max"] = [int][math]::Round($st.Max); $r["${k}Med"] = [int][math]::Round($st.Soma / $st.N) }
+    }
+    Write-StressLast $r
+}
+function Format-StressLast($r) {
+    $quando = "$($r.Data)" -replace '^(\d+)-(\d+)-(\d+)', '$3/$2/$1'
+    if (-not $r.Terminou) { return "Este PC já foi testado em $quando ($($r.Itens)), mas o teste NÃO terminou: travou, reiniciou ou o app foi fechado à força." }
+    $t = "Este PC já foi testado em $quando · $(Format-StressDur $r.Dur) · $($r.Itens)`r`n"
+    $temps = @(foreach ($p in @(@('Cpu', 'CPU'), @('Gpu', 'GPU'), @('Gpu2', 'GPU 2'))) {
+        if ($null -ne $r."$($p[0])Max") { '{0}: máx {1} °C, média {2} °C' -f $p[1], $r."$($p[0])Max", $r."$($p[0])Med" } })
+    $t += $(if ($temps) { $temps -join '  ·  ' } else { 'Sem leitura de temperatura.' }) + "`r`n"
+    $t += $(if ($r.Erro) { 'Erro: ' + $r.Erro } else { 'Erros: nenhum' }) + '  ·  '
+    $t += $(if ($r.ThrN) { 'Throttling: {0} s ({1:N0}% do tempo)' -f $r.ThrN, (100 * $r.ThrN / $r.ThrTot) } elseif ($r.ThrTot) { 'Throttling: nenhum' } else { 'Throttling: não medido' })
+    return $t
+}
+
 function Start-StressRun {
     $S = $script:stress
     if ($S.Rodando) { return }
@@ -14939,7 +14986,11 @@ function Start-StressRun {
     $nomes = @{ cpu = 'CPU'; fpu = 'FPU'; cache = 'Cache'; mem = 'Memória'; disk = 'Disco' }
     foreach ($x in $k) { if ($x -like 'gpu*') { $nomes[$x] = 'GPU' } }
     $S.GpuVisto = @{}; $S.GpuAviso = @{}; $S.Gflops = 0
-    Add-StressEvento ('Teste iniciado: ' + (($k | ForEach-Object { $nomes[$_] } | Select-Object -Unique) -join ', ') + '.') 'Brush.Icon'
+    $S.Itens = ($k | ForEach-Object { $nomes[$_] } | Select-Object -Unique) -join ', '
+    Add-StressEvento ('Teste iniciado: ' + $S.Itens + '.') 'Brush.Icon'
+    # marca antes de terminar: se o PC travar no meio, o proximo tecnico fica sabendo
+    $S.Anterior = Read-StressLast
+    Write-StressLast ([ordered]@{ Data = $S.Inicio.ToString('yyyy-MM-dd HH:mm'); Terminou = $false; Itens = $S.Itens })
     $S.CmbGpu.IsEnabled = $false
 }
 
@@ -14986,6 +15037,7 @@ function Complete-StressRun($code) {
     $S = $script:stress
     if (-not $S) { return }
     $dur = $(if ($S.Inicio) { ((Get-Date) - $S.Inicio).TotalSeconds } else { 0 })
+    Save-StressResult $dur
     $S.Rodando = $false; $S.Job = $null
     $S.BtnIniciar.IsEnabled = $true; $S.BtnParar.IsEnabled = $false; $S.BtnLimpar.IsEnabled = $true
     foreach ($c in $S.Chk.Values) { $c.IsEnabled = $true }
